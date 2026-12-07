@@ -44,32 +44,29 @@ const mathRenderCache = new Map();
 const MAX_MATH_CACHE_SIZE = 1000;
 
 // Helper: render text that contains $...$ math blocks or raw math symbols (e.g. √, \sqrt, minus) (sanitized)
-export const renderTextWithMath = (text) => {
-  if (text === null || text === undefined) return '';
-  const str = String(text);
-  if (!str) return '';
-  const cached = mathRenderCache.get(str);
-  if (cached !== undefined) return cached;
-
+// Builds the HTML for one line before sanitizing. Plain text is escaped; only math and the symbols below add markup.
+export const buildMathHtml = (str) => {
   let result = str;
 
   // 1. Process explicit $...$ math blocks FIRST to isolate and protect KaTeX rendered math
   const mathBlocks = [];
   const mathToken = `___QN_MATH_${Date.now()}_${Math.random().toString(36).slice(2)}___`;
   result = result.replace(/\$([^$\n]+?)\$/g, (match, mathContent) => {
+    const placeholder = `${mathToken}${mathBlocks.length}___`;
     try {
-      const katexHTML = katex.renderToString(mathContent, {
+      mathBlocks.push(katex.renderToString(mathContent, {
         throwOnError: false,
         displayMode: false,
         output: 'html'
-      });
-      const placeholder = `${mathToken}${mathBlocks.length}___`;
-      mathBlocks.push(katexHTML);
-      return placeholder;
+      }));
     } catch {
-      return `<span style="color:red;">${escapeHTML(match)}</span>`;
+      mathBlocks.push(`<span style="color:red;">${escapeHTML(match)}</span>`);
     }
+    return placeholder;
   });
+
+  // Escape the plain text, so "<" or ">" show as typed instead of being read as tags
+  result = escapeHTML(result);
 
   // 2. Format math subtraction and negative numbers with Unicode minus sign (U+2212) BEFORE creating HTML tags
   result = result.replace(/(\b[0-9a-zA-Z]+\b|\))\s*-\s*(\b[0-9a-zA-Z]+\b|\()/g, '$1 − $2');
@@ -92,7 +89,17 @@ export const renderTextWithMath = (text) => {
   const lines = result.split('\n');
   result = lines.map(line => `<span class="paper-text-line" style="display: block; min-height: 1.2rem;">${line || '&nbsp;'}</span>`).join('');
 
-  const sanitized = DOMPurify.sanitize(result, {
+  return result;
+};
+
+export const renderTextWithMath = (text) => {
+  if (text === null || text === undefined) return '';
+  const str = String(text);
+  if (!str) return '';
+  const cached = mathRenderCache.get(str);
+  if (cached !== undefined) return cached;
+
+  const sanitized = DOMPurify.sanitize(buildMathHtml(str), {
     ADD_TAGS: ['annotation', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 'mfrac', 'msqrt', 'span', 'sup', 'sub', 'br'],
     ADD_ATTR: ['aria-hidden', 'aria-expanded', 'style', 'class']
   });
@@ -101,7 +108,7 @@ export const renderTextWithMath = (text) => {
     const firstKey = mathRenderCache.keys().next().value;
     mathRenderCache.delete(firstKey);
   }
-  mathRenderCache.set(text, sanitized);
+  mathRenderCache.set(str, sanitized);
 
   return sanitized;
 };

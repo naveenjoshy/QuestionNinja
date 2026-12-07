@@ -20,7 +20,7 @@ npm run lint     # run oxlint
 The unit tests use Node's built-in test runner:
 
 ```bash
-node --import ./test/register.mjs --test src/utils/*.test.js
+npm test
 ```
 
 ## Notes
