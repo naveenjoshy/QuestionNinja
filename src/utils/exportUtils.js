@@ -534,6 +534,7 @@ export const generateDocxBlob = async (branding, metadata, sections) => {
           }
           if (imgData) {
             const imgBytes = dataURLToUint8Array(imgData);
+            if (!imgBytes) failedImages.push(imgData.slice(0, 80));
             if (imgBytes) {
               paragraphs.push(
                 new docx.Paragraph({

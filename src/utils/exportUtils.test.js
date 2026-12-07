@@ -32,3 +32,24 @@ test('an image the browser will not read is reported, not dropped silently', asy
     globalThis.document = oldDocument;
   }
 });
+
+test('a choice image the Word export cannot read is reported, not dropped silently', async () => {
+  const oldAlert = globalThis.alert;
+  const messages = [];
+  globalThis.alert = (msg) => messages.push(msg);
+  const sections = [{
+    id: 's1', title: 'SECTION A', marks: 1, instructions: '', type: 'mcq',
+    questions: [{
+      id: 'q1', type: 'mcq', text: 'Pick one.', marks: 1, answer: 0,
+      // Not base64, so the export cannot turn it into image bytes
+      options: [{ text: 'A', image: 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E' }, 'B']
+    }]
+  }];
+  try {
+    await generateDocxBlob({ schoolName: 'X' }, { title: 'T' }, sections);
+    assert.equal(messages.length, 1);
+    assert.match(messages[0], /1 image\(s\) could not be loaded/);
+  } finally {
+    globalThis.alert = oldAlert;
+  }
+});

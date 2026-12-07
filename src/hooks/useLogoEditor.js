@@ -1,5 +1,12 @@
 import { useState, useRef } from 'react';
 
+// Message for a logo file that is not allowed, or null when the file is fine
+export function logoFileError(file) {
+  if (!file.type.startsWith('image/')) return 'Please select a valid image file (PNG, JPEG, etc.).';
+  if (file.size > 3 * 1024 * 1024) return 'Selected image exceeds the 3MB size limit. Please choose a smaller image.'; // 3MB limit
+  return null;
+}
+
 // Logo upload, removal, and drag/resize on the paper
 export function useLogoEditor(branding, setBranding) {
   const [isDragging, setIsDragging] = useState(false);
@@ -11,12 +18,9 @@ export function useLogoEditor(branding, setBranding) {
   const handleLogoUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Please select a valid image file (PNG, JPEG, etc.).');
-        return;
-      }
-      if (file.size > 3 * 1024 * 1024) { // 3MB limit
-        alert('Selected image exceeds the 3MB size limit. Please choose a smaller image.');
+      const error = logoFileError(file);
+      if (error) {
+        alert(error);
         return;
       }
       const reader = new FileReader();
