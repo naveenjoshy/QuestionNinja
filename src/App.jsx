@@ -89,7 +89,8 @@ export default function App() {
       isOpen: true,
       latex: '',
       onSave: (latex) => {
-        const formulaString = `$${latex}$`;
+        // Joined to one line: the paper only renders $...$ that sits on one line
+        const formulaString = `$${latex.replace(/\s*\n\s*/g, ' ')}$`;
         const val = currentValue || '';
         const newValue = val.substring(0, start) + formulaString + val.substring(end);
         onSave(newValue);
@@ -2320,7 +2321,8 @@ export default function App() {
                                               placeholder={`R${rIdx + 1}C${cIdx + 1}`}
                                               style={{ padding: '4px 6px', fontSize: '11px', flex: 1 }}
                                               onChange={(e) => {
-                                                const newRows = q.tableData.rows.map(r => [...r]);
+                                                const newData = { ...q.tableData };
+                                                const newRows = newData.rows.map(r => [...r]);
                                                 newRows[rIdx][cIdx] = e.target.value;
                                                 newData.rows = newRows;
                                                 updateQuestion(sec.id, q.id, { tableData: newData });

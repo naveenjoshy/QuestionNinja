@@ -30,11 +30,10 @@ export const renderLatex = (latex) => {
       displayMode: true,
       output: 'html'
     });
-    const sanitizeFn = typeof DOMPurify?.sanitize === 'function' ? DOMPurify.sanitize : null;
-    return sanitizeFn ? sanitizeFn(rawHtml, {
+    return DOMPurify.sanitize(rawHtml, {
       ADD_TAGS: ['annotation', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 'mfrac', 'msqrt', 'span', 'sup', 'sub'],
       ADD_ATTR: ['aria-hidden', 'aria-expanded', 'style', 'class']
-    }) : escapeHTML(rawHtml);
+    });
   } catch {
     return '<span style="color:red;">Invalid formula</span>';
   }
@@ -93,11 +92,10 @@ export const renderTextWithMath = (text) => {
   const lines = result.split('\n');
   result = lines.map(line => `<span class="paper-text-line" style="display: block; min-height: 1.2rem;">${line || '&nbsp;'}</span>`).join('');
 
-  const sanitizeFn = typeof DOMPurify?.sanitize === 'function' ? DOMPurify.sanitize : null;
-  const sanitized = sanitizeFn ? sanitizeFn(result, {
+  const sanitized = DOMPurify.sanitize(result, {
     ADD_TAGS: ['annotation', 'semantics', 'mrow', 'mi', 'mo', 'mn', 'msup', 'msub', 'mfrac', 'msqrt', 'span', 'sup', 'sub', 'br'],
     ADD_ATTR: ['aria-hidden', 'aria-expanded', 'style', 'class']
-  }) : escapeHTML(result);
+  });
 
   if (mathRenderCache.size >= MAX_MATH_CACHE_SIZE) {
     const firstKey = mathRenderCache.keys().next().value;
