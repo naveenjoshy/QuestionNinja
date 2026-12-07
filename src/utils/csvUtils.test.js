@@ -11,6 +11,11 @@ test('option text drops a real label like "1." or "(b)"', () => {
   assert.equal(cleanOptionText('2) Paris'), 'Paris');
   assert.equal(cleanOptionText('a. Rome'), 'Rome');
   assert.equal(cleanOptionText('(b) Oslo'), 'Oslo');
+  assert.equal(cleanOptionText('A. U.S. Army'), 'U.S. Army');
+});
+
+test('option text keeps a name that starts with an initial', () => {
+  assert.equal(cleanOptionText('B. F. Skinner'), 'B. F. Skinner');
 });
 
 test('parseCSV handles quoted commas and escaped quotes', () => {

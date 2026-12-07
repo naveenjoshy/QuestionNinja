@@ -120,7 +120,6 @@ export default function App() {
   };
 
   const { isDragging, handleLogoUpload, removeLogo, handleLogoPointerMove, handleLogoPointerDown, handleLogoPointerUp } = useLogoEditor(branding, setBranding);
-  const logoRef = useRef(null);
 
   useDraftStorage({ branding, metadata, sections, setBranding, setMetadata, setSections });
 
@@ -287,7 +286,7 @@ export default function App() {
   // Dynamic PDF Export Handler
   const handlePdfExport = async () => {
     try {
-      const targetElement = paperSheetRef.current || document.querySelector(".exam-paper-container");
+      const targetElement = paperSheetRef.current;
       const { triggerPdfExport } = await import("./utils/exportUtils");
       await triggerPdfExport(targetElement, metadata, hasQuestions, () => hasBlankQuestions(sections), setIsPdfExporting);
     } catch (err) {
@@ -2028,7 +2027,7 @@ export default function App() {
           <div style={{ padding: '24px 12px', flex: 1, display: 'flex', justifyContent: 'center', overflowY: 'auto' }}>
             <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', transition: 'transform 0.2s ease' }}>
               {/* Dynamic A4 Preview Sheet */}
-              <ExamPaper ref={paperSheetRef} branding={branding} metadata={metadata} sections={sections} logoRef={logoRef} isDragging={isDragging} setBranding={setBranding} handleLogoPointerDown={handleLogoPointerDown} handleLogoPointerMove={handleLogoPointerMove} handleLogoPointerUp={handleLogoPointerUp} />
+              <ExamPaper ref={paperSheetRef} branding={branding} metadata={metadata} sections={sections} isDragging={isDragging} setBranding={setBranding} handleLogoPointerDown={handleLogoPointerDown} handleLogoPointerMove={handleLogoPointerMove} handleLogoPointerUp={handleLogoPointerUp} />
             </div>
           </div>
         </div>
@@ -2142,7 +2141,7 @@ export default function App() {
 
             <div className="modal-body">
               {/* Dynamic A4 Preview Sheet */}
-              <ExamPaper ref={paperSheetRef} branding={branding} metadata={metadata} sections={sections} logoRef={logoRef} isDragging={isDragging} setBranding={setBranding} handleLogoPointerDown={handleLogoPointerDown} handleLogoPointerMove={handleLogoPointerMove} handleLogoPointerUp={handleLogoPointerUp} />
+              <ExamPaper ref={paperSheetRef} branding={branding} metadata={metadata} sections={sections} isDragging={isDragging} setBranding={setBranding} handleLogoPointerDown={handleLogoPointerDown} handleLogoPointerMove={handleLogoPointerMove} handleLogoPointerUp={handleLogoPointerUp} />
             </div>
 
             <div className="modal-footer" style={{ gap: '10px', flexWrap: 'wrap' }}>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateDocxBlob } from './exportUtils.js';
+import { generateDocxBlob, imageToUint8Array } from './exportUtils.js';
 
 test('Word export builds a non-empty .docx file (a zip, starts with PK)', async () => {
   const sections = [{
@@ -11,4 +11,24 @@ test('Word export builds a non-empty .docx file (a zip, starts with PK)', async 
   const bytes = new Uint8Array(await blob.arrayBuffer());
   assert.ok(bytes.length > 1000, 'file is too small');
   assert.equal(String.fromCharCode(bytes[0], bytes[1]), 'PK');
+});
+
+test('an image the browser will not read is reported, not dropped silently', async () => {
+  const oldImage = globalThis.Image;
+  const oldDocument = globalThis.document;
+  // Loads fine, but reading its pixels back fails (as with a cross-site image without CORS)
+  globalThis.Image = class { set src(_) { queueMicrotask(() => this.onload()); } };
+  globalThis.document = { createElement: () => ({
+    getContext: () => ({ drawImage() {} }),
+    toDataURL() { throw new Error('SecurityError'); }
+  }) };
+  const failed = [];
+  try {
+    const bytes = await imageToUint8Array('https://example.com/a.png', failed);
+    assert.equal(bytes, null);
+    assert.deepEqual(failed, ['https://example.com/a.png']);
+  } finally {
+    globalThis.Image = oldImage;
+    globalThis.document = oldDocument;
+  }
 });

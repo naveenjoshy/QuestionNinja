@@ -106,3 +106,20 @@ export const canFitSingleLine = (options) => {
   const maxOptLen = Math.max(0, ...options.map(opt => getOptionText(opt).length));
   return options.length <= 4 && totalChars <= 36 && maxOptLen <= 12;
 };
+
+// Right-hand column of a match question, shuffled once and cached on the question
+export const getShuffledList = (q) => {
+  if (!q.matchPairs) return [];
+  if (!q._shuffledB || q._shuffledB.length !== q.matchPairs.length) {
+    const list = q.matchPairs.map(p => (
+      typeof p === 'string'
+        ? { response: p, responseImage: '' }
+        : { response: p.response || '', responseImage: p.responseImage || '' }
+    ));
+    if (q.shuffleB) {
+      list.sort(() => 0.5 - Math.random());
+    }
+    q._shuffledB = list;
+  }
+  return q._shuffledB;
+};

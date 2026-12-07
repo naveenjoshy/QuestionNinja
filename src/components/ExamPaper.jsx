@@ -1,26 +1,10 @@
 import React from 'react';
 import schoolLogo from '../assets/school_logo.png';
-import { formatMarks, getQuestionMarks, getOptionText, getOptionImage, getOptionImageWidth, getOptionImageHeight, canFitSingleLine } from '../utils/formatUtils';
+import { formatMarks, getQuestionMarks, getOptionText, getOptionImage, getOptionImageWidth, getOptionImageHeight, canFitSingleLine, getShuffledList } from '../utils/formatUtils';
 import { renderTextWithMath } from '../utils/mathUtils';
 
-function getShuffledList(q) {
-  if (!q.matchPairs) return [];
-  if (!q._shuffledB || q._shuffledB.length !== q.matchPairs.length) {
-    const list = q.matchPairs.map(p => (
-      typeof p === 'string'
-        ? { response: p, responseImage: '' }
-        : { response: p.response || '', responseImage: p.responseImage || '' }
-    ));
-    if (q.shuffleB) {
-      list.sort(() => 0.5 - Math.random());
-    }
-    q._shuffledB = list;
-  }
-  return q._shuffledB;
-}
-
 // The A4 exam paper. Used by the side live preview and the Preview overlay.
-export default function ExamPaper({ ref, branding, metadata, sections, logoRef, isDragging, setBranding, handleLogoPointerDown, handleLogoPointerMove, handleLogoPointerUp }) {
+export default function ExamPaper({ ref, branding, metadata, sections, isDragging, setBranding, handleLogoPointerDown, handleLogoPointerMove, handleLogoPointerUp }) {
   return (
     <div ref={ref} className={`paper-sheet lang-${metadata.language || 'english'}`}>
 
@@ -28,7 +12,6 @@ export default function ExamPaper({ ref, branding, metadata, sections, logoRef, 
       <div className={`paper-header font-${branding.fontFamily}`}>
         {branding.logo && !branding.hideSchoolLogo && (
           <div
-            ref={logoRef}
             className={`brand-logo-container ${isDragging ? 'dragging' : ''} ${branding.headerLogoOnly ? 'centered' : ''}`}
             style={branding.headerLogoOnly ? {
               width: `${branding.logoWidth || 100}px`,

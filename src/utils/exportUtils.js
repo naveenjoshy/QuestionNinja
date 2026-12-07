@@ -1,6 +1,6 @@
 import * as docx from 'docx';
 import { normalizeLogo } from './formatUtils';
-import { formatMarks, getQuestionMarks, getOptionText, getOptionImage, getOptionImageWidth, getOptionImageHeight, canFitSingleLine } from './formatUtils';
+import { formatMarks, getQuestionMarks, getOptionText, getOptionImage, getOptionImageWidth, getOptionImageHeight, canFitSingleLine, getShuffledList } from './formatUtils';
 import { latexToPlainText } from './mathUtils';
 import { generateExportFilename } from './csvUtils';
 
@@ -76,7 +76,7 @@ export const getFontFamily = (branding, metadata) => {
   }
 };
 
-export const imageToUint8Array = async (src) => {
+export const imageToUint8Array = async (src, failedImages) => {
   if (!src) return null;
   const resolvedSrc = normalizeLogo(src);
   if (!resolvedSrc) return null;
@@ -94,6 +94,7 @@ export const imageToUint8Array = async (src) => {
         const dataUrl = canvas.toDataURL('image/png');
         const parts = dataUrl.split(';base64,');
         if (parts.length < 2) {
+          failedImages.push(resolvedSrc);
           resolve(null);
           return;
         }
@@ -106,33 +107,19 @@ export const imageToUint8Array = async (src) => {
         resolve(array);
       } catch (e) {
         console.error("Canvas PNG conversion failed", e);
+        failedImages.push(resolvedSrc);
         resolve(null);
       }
     };
     img.onerror = () => {
       console.error("Failed to load image for DOCX export");
-      alert(`An image could not be loaded and will be left out of the export: ${resolvedSrc.slice(0, 80)}`);
+      failedImages.push(resolvedSrc);
       resolve(null);
     };
     img.src = resolvedSrc;
   });
 };
 
-export const getShuffledList = (q) => {
-  if (!q.matchPairs) return [];
-  if (!q._shuffledB || q._shuffledB.length !== q.matchPairs.length) {
-    const list = q.matchPairs.map(p => (
-      typeof p === 'string'
-        ? { response: p, responseImage: '' }
-        : { response: p.response || '', responseImage: p.responseImage || '' }
-    ));
-    if (q.shuffleB) {
-      list.sort(() => 0.5 - Math.random());
-    }
-    q._shuffledB = list;
-  }
-  return q._shuffledB;
-};
 
 export const generatePdfExport = async (element, metadata) => {
   const originalTransform = element.style.transform;
@@ -157,11 +144,12 @@ export const generatePdfExport = async (element, metadata) => {
 };
 
 export const generateDocxBlob = async (branding, metadata, sections) => {
+  const failedImages = [];
   const headerChildren = [];
 
   let logoData = null;
   if (branding.logo && !branding.hideSchoolLogo) {
-    logoData = await imageToUint8Array(branding.logo);
+    logoData = await imageToUint8Array(branding.logo, failedImages);
   }
 
   const schoolDetailsParagraphs = [];
@@ -495,7 +483,7 @@ export const generateDocxBlob = async (branding, metadata, sections) => {
       }
 
       if (hasImage) {
-        const imageBytes = await imageToUint8Array(q.image);
+        const imageBytes = await imageToUint8Array(q.image, failedImages);
         if (imageBytes) {
           const hasSubElementsAfterImage = hasMCQ || hasEssaySubs || hasTF || hasMatch || hasTable || hasBlankLines;
           headerChildren.push(
@@ -716,7 +704,7 @@ export const generateDocxBlob = async (branding, metadata, sections) => {
             }
 
             if (sqHasImage) {
-              const sqImageBytes = await imageToUint8Array(sq.image);
+              const sqImageBytes = await imageToUint8Array(sq.image, failedImages);
               if (sqImageBytes) {
                 headerChildren.push(
                   new docx.Paragraph({
@@ -864,7 +852,7 @@ export const generateDocxBlob = async (branding, metadata, sections) => {
               })
             ];
             if (itemA.image) {
-              const imgBytes = await imageToUint8Array(itemA.image);
+              const imgBytes = await imageToUint8Array(itemA.image, failedImages);
               if (imgBytes) {
                 cellAChildren.push(
                   new docx.Paragraph({
@@ -890,7 +878,7 @@ export const generateDocxBlob = async (branding, metadata, sections) => {
               })
             ];
             if (itemB.image) {
-              const imgBytes = await imageToUint8Array(itemB.image);
+              const imgBytes = await imageToUint8Array(itemB.image, failedImages);
               if (imgBytes) {
                 cellBChildren.push(
                   new docx.Paragraph({
@@ -1053,7 +1041,9 @@ export const generateDocxBlob = async (branding, metadata, sections) => {
       }]
     });
 
-    return await docx.Packer.toBlob(doc);
+    const blob = await docx.Packer.toBlob(doc);
+    if (failedImages.length) alert(`${failedImages.length} image(s) could not be loaded and were left out of the Word file.`);
+    return blob;
   };
 
   export const triggerDocxExport = async (branding, metadata, sections, hasQuestions, hasBlankQuestions) => {

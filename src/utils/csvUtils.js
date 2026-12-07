@@ -319,7 +319,7 @@ export const parseCSV = (text) => {
 export const cleanOptionText = (val) => {
   if (val === undefined || val === null) return '';
   const str = String(val).trim();
-  const cleaned = str.replace(/^(?:\([A-Za-z0-9]\)|[A-Za-z0-9][.):])\s+/, '').trim();
+  const cleaned = str.replace(/^(?:\([A-Za-z0-9]\)|[A-Za-z0-9][.):])\s+(?!\s*[A-Za-z]\.\s)/, '').trim();
   return cleaned !== '' ? cleaned : str;
 };
 
