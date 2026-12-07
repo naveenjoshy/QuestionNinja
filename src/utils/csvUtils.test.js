@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanOptionText, parseCSV } from './csvUtils.js';
+import { cleanOptionText, importCsvData, parseCSV } from './csvUtils.js';
 
 test('option text keeps numbers that start with a digit and a dot', () => {
   assert.equal(cleanOptionText('1.5 kg'), '1.5 kg');
@@ -18,4 +18,16 @@ test('parseCSV handles quoted commas and escaped quotes', () => {
     ['a', 'b,c', 'say "hi"'],
     ['x', 'y', 'z']
   ]);
+});
+
+const typedRows = [
+  'School Name,Exam Title,Subject,Class Div,Max Marks,Duration,Section Title,Section Marks,Question Type,Question Text,Question Marks,Options,Match Pairs,Table Data,Sub Questions,Blank Lines,Shuffle Column B',
+  'Test School,Unit Test,Maths,5A,50,60,Section A,20,mcq,"Pick one",2,"1) 3; 2) 4",,,,,',
+  ',,,,,,,,essay,"Explain photosynthesis",5,,,,,,',
+  ',,,,,,,,short,"Name the capital",3,,,,,,',
+].join('\n');
+
+test('essay and short-answer rows keep their type after a multiple-choice row', () => {
+  const sec = importCsvData(typedRows).sections[0];
+  assert.deepEqual(sec.questions.map(q => q.type), ['mcq', 'essay', 'essay']);
 });

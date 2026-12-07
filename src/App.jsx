@@ -72,7 +72,7 @@ export default function App() {
   const [csvImportModal, setCsvImportModal] = useState({ isOpen: false, branding: null, metadata: null, sections: [], importSchool: false, importExam: true, importQuestions: true });
   const [isPdfExporting, setIsPdfExporting] = useState(false);
   const [previewZoom, setPreviewZoom] = useState(0.85);
-  const [showLivePreview, setShowLivePreview] = useState(true);
+  const [showLivePreview, setShowLivePreview] = useState(false);
   const paperSheetRef = useRef(null);
 
   // Helper to open formula editor and insert LaTeX wrapped in $...$ at current cursor position

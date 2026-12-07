@@ -422,6 +422,7 @@ export const normalizeQType = (rawType, defaultType = 'essay') => {
   if (lower.includes('true') || lower.includes('false') || lower.includes('tf')) return 'true_false';
   if (lower.includes('match') || lower.includes('following') || lower.includes('pair')) return 'match_following';
   if (lower.includes('table')) return 'table';
+  if (lower.includes('essay') || lower.includes('short') || lower.includes('fill')) return 'essay';
   return defaultType;
 };
 

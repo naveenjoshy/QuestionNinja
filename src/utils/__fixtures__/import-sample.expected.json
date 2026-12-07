@@ -34,17 +34,12 @@
         },
         {
           "id": "<id>",
-          "type": "mcq",
+          "type": "essay",
           "text": "Name the capital of France.",
           "marks": 3,
           "shuffleB": false,
           "shuffleColumnB": false,
-          "options": [
-            "",
-            "",
-            "",
-            ""
-          ]
+          "blankLines": 3
         },
         {
           "id": "<id>",
@@ -110,17 +105,12 @@
         },
         {
           "id": "<id>",
-          "type": "mcq",
+          "type": "essay",
           "text": "Explain photosynthesis",
           "marks": 5,
           "shuffleB": false,
           "shuffleColumnB": false,
-          "options": [
-            "",
-            "",
-            "",
-            ""
-          ]
+          "blankLines": 5
         }
       ]
     }
