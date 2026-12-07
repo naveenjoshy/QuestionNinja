@@ -61,6 +61,7 @@ import {
   canFitSingleLine
 } from './utils/formatUtils';
 import { exportToCSV, generateExportFilename, importCsvData } from './utils/csvUtils';
+import { toInlineMath } from './utils/formulaUtils';
 
 export default function App() {
   // App states
@@ -89,8 +90,7 @@ export default function App() {
       isOpen: true,
       latex: '',
       onSave: (latex) => {
-        // Joined to one line: the paper only renders $...$ that sits on one line
-        const formulaString = `$${latex.replace(/\s*\n\s*/g, ' ')}$`;
+        const formulaString = toInlineMath(latex);
         const val = currentValue || '';
         const newValue = val.substring(0, start) + formulaString + val.substring(end);
         onSave(newValue);
