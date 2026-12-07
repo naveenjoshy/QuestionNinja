@@ -26,24 +26,17 @@ import {
   ArrowRight,
   Loader2,
   Shield,
-  Upload,
-  BookOpen,
-  GraduationCap,
-  School,
-  Check,
   X,
   Printer
 } from 'lucide-react';
 import {
-  FORMULA_BUTTONS,
   DEFAULT_BRANDING,
   DEFAULT_METADATA,
   DEFAULT_SECTIONS,
   _PRESET_TEMPLATES
 } from './config/constants';
 import {
-  renderTextWithMath,
-  renderLatex
+  renderTextWithMath
 } from './utils/mathUtils';
 import {
   normalizeLogo,
@@ -62,6 +55,8 @@ import {
 } from './utils/formatUtils';
 import { exportToCSV, generateExportFilename, importCsvData } from './utils/csvUtils';
 import { toInlineMath } from './utils/formulaUtils';
+import FormulaEditorModal from './components/FormulaEditorModal';
+import CsvImportModal from './components/CsvImportModal';
 
 export default function App() {
   // App states
@@ -79,7 +74,6 @@ export default function App() {
   const [previewZoom, setPreviewZoom] = useState(0.85);
   const [showLivePreview, setShowLivePreview] = useState(true);
   const paperSheetRef = useRef(null);
-  const formulaInputRef = useRef(null);
 
   // Helper to open formula editor and insert LaTeX wrapped in $...$ at current cursor position
   const handleInsertFormulaClick = (elementId, currentValue, onSave) => {
@@ -156,14 +150,22 @@ export default function App() {
     }
   }, []);
 
-  // Save to local storage on change
+  // Save to local storage after changes settle (500 ms), warn once if the browser refuses
+  const draftSaveWarned = useRef(false);
   useEffect(() => {
-    try {
-      const stateToSave = { branding, metadata, sections };
-      localStorage.setItem('question_ninja_draft', JSON.stringify(stateToSave));
-    } catch (err) {
-      console.warn('Unable to auto-save draft to localStorage (quota exceeded or storage restricted):', err);
-    }
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem('question_ninja_draft', JSON.stringify({ branding, metadata, sections }));
+        draftSaveWarned.current = false;
+      } catch (err) {
+        console.warn('Unable to auto-save draft to localStorage (quota exceeded or storage restricted):', err);
+        if (!draftSaveWarned.current) {
+          draftSaveWarned.current = true;
+          alert('Your draft could not be saved because browser storage is full. Export a CSV to keep your work.');
+        }
+      }
+    }, 500);
+    return () => clearTimeout(timer);
   }, [branding, metadata, sections]);
 
   // Handle Logo Upload with validation
@@ -3501,244 +3503,11 @@ export default function App() {
         </div>
       )}
       {/* Formula Editor Modal */}
-      {formulaModal.isOpen && (
-        <div className="modal-overlay" onClick={() => setFormulaModal({ isOpen: false, latex: '', onSave: null })} style={{ zIndex: 10000 }}>
-          <div className="modal-content formula-modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '580px' }}>
-            <div className="modal-header">
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontStyle: 'italic', fontWeight: 'bold', fontSize: '20px' }}>𝑓(x)</span> Formula Editor
-              </h3>
-            </div>
-
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '70vh', overflowY: 'auto', padding: '16px' }}>
-              {/* Toolbar */}
-              <div className="formula-toolbar">
-                {FORMULA_BUTTONS.map((group) => (
-                  <div key={group.label} className="formula-toolbar-group">
-                    <span className="formula-toolbar-label">{group.label}</span>
-                    <div className="formula-toolbar-buttons">
-                      {group.buttons.map((btn, bIdx) => (
-                        <button
-                          key={bIdx}
-                          type="button"
-                          className="formula-btn"
-                          title={btn.hint}
-                          onClick={() => {
-                            const valToInsert = btn.latex || btn.symbol;
-                            if (btn.replace) {
-                              setFormulaModal(prev => ({ ...prev, latex: valToInsert }));
-                            } else {
-                              setFormulaModal(prev => ({
-                                ...prev,
-                                latex: prev.latex ? `${prev.latex} ${valToInsert}` : valToInsert
-                              }));
-                            }
-                            formulaInputRef.current?.focus();
-                          }}
-                        >
-                          {btn.symbol}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* LaTeX Input */}
-              <div className="form-group" style={{ margin: 0 }}>
-                <label style={{ fontSize: '11px', fontWeight: 'bold' }}>LaTeX Formula</label>
-                <textarea
-                  ref={formulaInputRef}
-                  value={formulaModal.latex || ''}
-                  onChange={(e) => setFormulaModal(prev => ({ ...prev, latex: e.target.value }))}
-                  placeholder="Type LaTeX here, e.g. x = \frac{-b \pm \sqrt{b^2-4ac}}{2a}"
-                  style={{ minHeight: '80px', fontSize: '14px', fontFamily: 'monospace' }}
-                />
-              </div>
-
-              {/* Live Preview */}
-              <div className="formula-live-preview">
-                <label style={{ fontSize: '11px', fontWeight: 'bold', marginBottom: '6px', display: 'block' }}>Live Preview</label>
-                <div className="formula-preview-box" style={{ minHeight: '50px', padding: '12px', background: 'var(--bg-input, rgba(0,0,0,0.2))', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {formulaModal.latex ? (
-                    <div dangerouslySetInnerHTML={{ __html: renderLatex(formulaModal.latex) }} />
-                  ) : (
-                    <span style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '13px' }}>Formula preview will appear here...</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="modal-footer" style={{ gap: '8px' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setFormulaModal({ isOpen: false, latex: '', onSave: null })}
-              >
-                Cancel
-              </button>
-              {formulaModal.latex?.includes('$') && (
-                <span style={{ color: '#e5484d', fontSize: '12px', alignSelf: 'center' }}>
-                  Formulas cannot contain $ signs. Write the currency as words, e.g. USD.
-                </span>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={!formulaModal.latex || formulaModal.latex.includes('$')}
-                onClick={() => {
-                  if (formulaModal.onSave && formulaModal.latex) {
-                    formulaModal.onSave(formulaModal.latex);
-                  }
-                  setFormulaModal({ isOpen: false, latex: '', onSave: null });
-                }}
-              >
-                Insert Formula
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <FormulaEditorModal formulaModal={formulaModal} setFormulaModal={setFormulaModal} />
 
       {/* About Developer Modal */}
       {/* CSV Import Options Modal */}
-      {csvImportModal.isOpen && (
-        <div className="modal-overlay" style={{ zIndex: 1200 }} onClick={() => setCsvImportModal({ ...csvImportModal, isOpen: false })}>
-          <div className="modal-content" style={{ maxWidth: '420px' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Upload size={18} style={{ color: 'var(--accent)' }} />
-                Import Options
-              </h3>
-            </div>
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '20px' }}>
-              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, lineHeight: '1.5' }}>
-                Select which sections to import from the CSV file:
-              </p>
-
-              {/* School Details */}
-              <label
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px',
-                  backgroundColor: csvImportModal.importSchool ? 'var(--accent-glow)' : 'var(--bg-main)',
-                  borderRadius: '10px', border: `1.5px solid ${csvImportModal.importSchool ? 'var(--accent)' : 'var(--border-color)'}`,
-                  cursor: csvImportModal.branding ? 'pointer' : 'not-allowed', opacity: csvImportModal.branding ? 1 : 0.45,
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={csvImportModal.importSchool}
-                  disabled={!csvImportModal.branding}
-                  onChange={(e) => setCsvImportModal({ ...csvImportModal, importSchool: e.target.checked })}
-                  style={{ display: 'none' }}
-                />
-                <div style={{
-                  width: '22px', height: '22px', borderRadius: '6px', flexShrink: 0,
-                  border: `2px solid ${csvImportModal.importSchool ? 'var(--accent)' : 'var(--border-color)'}`,
-                  backgroundColor: csvImportModal.importSchool ? 'var(--accent)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s ease'
-                }}>
-                  {csvImportModal.importSchool && <Check size={14} style={{ color: '#fff' }} />}
-                </div>
-                <School size={18} style={{ color: csvImportModal.importSchool ? 'var(--accent)' : 'var(--text-muted)', flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>School Details</span>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {csvImportModal.branding ? 'School name, address, logo & font' : 'Not found in CSV'}
-                  </span>
-                </div>
-              </label>
-
-              {/* Exam Details */}
-              <label
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px',
-                  backgroundColor: csvImportModal.importExam ? 'var(--accent-glow)' : 'var(--bg-main)',
-                  borderRadius: '10px', border: `1.5px solid ${csvImportModal.importExam ? 'var(--accent)' : 'var(--border-color)'}`,
-                  cursor: csvImportModal.metadata ? 'pointer' : 'not-allowed', opacity: csvImportModal.metadata ? 1 : 0.45,
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={csvImportModal.importExam}
-                  disabled={!csvImportModal.metadata}
-                  onChange={(e) => setCsvImportModal({ ...csvImportModal, importExam: e.target.checked })}
-                  style={{ display: 'none' }}
-                />
-                <div style={{
-                  width: '22px', height: '22px', borderRadius: '6px', flexShrink: 0,
-                  border: `2px solid ${csvImportModal.importExam ? 'var(--accent)' : 'var(--border-color)'}`,
-                  backgroundColor: csvImportModal.importExam ? 'var(--accent)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s ease'
-                }}>
-                  {csvImportModal.importExam && <Check size={14} style={{ color: '#fff' }} />}
-                </div>
-                <GraduationCap size={18} style={{ color: csvImportModal.importExam ? 'var(--accent)' : 'var(--text-muted)', flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>Exam Details</span>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {csvImportModal.metadata ? 'Title, subject, class, marks & duration' : 'Not found in CSV'}
-                  </span>
-                </div>
-              </label>
-
-              {/* Questions */}
-              <label
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px',
-                  backgroundColor: csvImportModal.importQuestions ? 'var(--accent-glow)' : 'var(--bg-main)',
-                  borderRadius: '10px', border: `1.5px solid ${csvImportModal.importQuestions ? 'var(--accent)' : 'var(--border-color)'}`,
-                  cursor: csvImportModal.sections.length > 0 ? 'pointer' : 'not-allowed', opacity: csvImportModal.sections.length > 0 ? 1 : 0.45,
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={csvImportModal.importQuestions}
-                  disabled={csvImportModal.sections.length === 0}
-                  onChange={(e) => setCsvImportModal({ ...csvImportModal, importQuestions: e.target.checked })}
-                  style={{ display: 'none' }}
-                />
-                <div style={{
-                  width: '22px', height: '22px', borderRadius: '6px', flexShrink: 0,
-                  border: `2px solid ${csvImportModal.importQuestions ? 'var(--accent)' : 'var(--border-color)'}`,
-                  backgroundColor: csvImportModal.importQuestions ? 'var(--accent)' : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s ease'
-                }}>
-                  {csvImportModal.importQuestions && <Check size={14} style={{ color: '#fff' }} />}
-                </div>
-                <BookOpen size={18} style={{ color: csvImportModal.importQuestions ? 'var(--accent)' : 'var(--text-muted)', flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                  <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-primary)' }}>Questions</span>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {csvImportModal.sections.length > 0
-                      ? `${csvImportModal.sections.length} section(s), ${csvImportModal.sections.reduce((sum, s) => sum + s.questions.length, 0)} question(s)`
-                      : 'Not found in CSV'}
-                  </span>
-                </div>
-              </label>
-            </div>
-            <div className="modal-footer" style={{ display: 'flex', gap: '10px', padding: '16px 20px' }}>
-              <button
-                className="btn btn-secondary"
-                style={{ flex: 1 }}
-                onClick={() => setCsvImportModal({ ...csvImportModal, isOpen: false })}
-              >
-                Cancel
-              </button>
-              <button
-                className="btn btn-primary"
-                style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-                onClick={confirmCsvImport}
-              >
-                <Upload size={14} /> Import Selected
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CsvImportModal csvImportModal={csvImportModal} setCsvImportModal={setCsvImportModal} confirmCsvImport={confirmCsvImport} />
 
       {isAboutModalOpen && (
         <div className="about-modal-overlay" onClick={() => setIsAboutModalOpen(false)}>

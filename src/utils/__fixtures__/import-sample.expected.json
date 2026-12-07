@@ -1,0 +1,128 @@
+{
+  "branding": {
+    "schoolName": "Test School"
+  },
+  "metadata": {
+    "title": "Unit Test",
+    "subject": "Maths",
+    "classDiv": "5A",
+    "maxMarks": 50,
+    "duration": "60"
+  },
+  "sections": [
+    {
+      "id": "<id>",
+      "title": "SECTION A",
+      "marks": 20,
+      "instructions": "",
+      "type": "mcq",
+      "pageBreakBefore": false,
+      "questions": [
+        {
+          "id": "<id>",
+          "type": "mcq",
+          "text": "What is 2 + 2?",
+          "marks": 2,
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "options": [
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "id": "<id>",
+          "type": "mcq",
+          "text": "Name the capital of France.",
+          "marks": 3,
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "options": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        {
+          "id": "<id>",
+          "type": "match_following",
+          "text": "Match the pairs",
+          "marks": 4,
+          "shuffleB": true,
+          "shuffleColumnB": true,
+          "matchPairs": [
+            {
+              "premise": "Dog",
+              "premiseImage": "",
+              "response": "Bark",
+              "responseImage": ""
+            },
+            {
+              "premise": "Cat",
+              "premiseImage": "",
+              "response": "Meow",
+              "responseImage": ""
+            }
+          ]
+        },
+        {
+          "id": "<id>",
+          "type": "table",
+          "text": "Fill the table",
+          "marks": 4,
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "tableData": {
+            "headers": [
+              "Name",
+              "Age"
+            ],
+            "rows": [
+              [
+                "Ann",
+                "10"
+              ],
+              [
+                "Ben",
+                "11"
+              ]
+            ]
+          },
+          "tableRows": 3,
+          "tableCols": 2
+        },
+        {
+          "id": "<id>",
+          "type": "mcq",
+          "text": "Pick the value 1.5 kg",
+          "marks": 2,
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "options": [
+            "1.5 kg",
+            "9.8 m/s2",
+            "3 kg",
+            "4 kg"
+          ]
+        },
+        {
+          "id": "<id>",
+          "type": "mcq",
+          "text": "Explain photosynthesis",
+          "marks": 5,
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "options": [
+            "",
+            "",
+            "",
+            ""
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,16 +1,29 @@
-# React + Vite
+# QuestionNinja
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A web app for building exam and question papers. Teachers enter the school
+details, add questions (multiple choice, matching, tables, sub-questions),
+attach images and formulas, then export the paper to Word, PDF or CSV.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requires Node 20.19 or newer.
 
-## React Compiler
+```bash
+npm ci
+npm run dev      # start the app locally
+npm run build    # build the static site into dist/
+npm run lint     # run oxlint
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tests
 
-## Expanding the Oxlint configuration
+The unit tests use Node's built-in test runner:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+```bash
+node --import ./test/register.mjs --test src/utils/*.test.js
+```
+
+## Notes
+
+- Everything runs in the browser. There is no server or database.
+- The current draft is saved in the browser's local storage. Export a CSV to keep a copy.

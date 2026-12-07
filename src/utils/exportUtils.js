@@ -112,6 +112,7 @@ export const imageToUint8Array = async (src) => {
     };
     img.onerror = () => {
       console.error("Failed to load image for DOCX export");
+      alert(`An image could not be loaded and will be left out of the export: ${resolvedSrc.slice(0, 80)}`);
       resolve(null);
     };
     img.src = resolvedSrc;

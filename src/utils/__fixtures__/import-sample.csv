@@ -1,0 +1,7 @@
+School Name,Exam Title,Subject,Class Div,Max Marks,Duration,Section Title,Section Marks,Question Type,Question Text,Question Marks,Options,Match Pairs,Table Data,Sub Questions,Blank Lines,Shuffle Column B
+Test School,Unit Test,Maths,5A,50,60,Section A,20,mcq,"What is 2 + 2?",2,"1) 3; 2) 4; 3) 5; 4) 6",,,,,
+,,,,,,,,short,"Name the capital of France.",3,,,,,3,
+,,,,,,,,matching,"Match the pairs",4,,"Dog=Bark;Cat=Meow",,,,true
+,,,,,,,,table,"Fill the table",4,,,"{""headers"":[""Name"",""Age""],""rows"":[[""Ann"",""10""],[""Ben"",""11""]]}",,,
+,,,,,,,,mcq,"Pick the value 1.5 kg",2,"1.5 kg; 9.8 m/s2; 3 kg; 4 kg",,,,,
+,,,,,,,,essay,"Explain photosynthesis",5,,,,,,8,

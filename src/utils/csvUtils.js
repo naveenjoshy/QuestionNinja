@@ -319,7 +319,7 @@ export const parseCSV = (text) => {
 export const cleanOptionText = (val) => {
   if (val === undefined || val === null) return '';
   const str = String(val).trim();
-  const cleaned = str.replace(/^(?:\([A-Za-z0-9]\)|[A-Za-z0-9][.):])\s*/, '').trim();
+  const cleaned = str.replace(/^(?:\([A-Za-z0-9]\)|[A-Za-z0-9][.):])\s+/, '').trim();
   return cleaned !== '' ? cleaned : str;
 };
 
@@ -425,13 +425,8 @@ export const normalizeQType = (rawType, defaultType = 'essay') => {
   return defaultType;
 };
 
-export const importCsvData = (text) => {
-  const parsedRows = parseCSV(text);
-  if (parsedRows.length < 2) {
-    throw new Error('Invalid CSV file.');
-  }
-
-  const headerRow = parsedRows[0].map(h => (h || '').trim().toLowerCase());
+// Works out which CSV column holds each field. Depends only on the header row.
+const detectCsvColumns = (headerRow) => {
   const hasRecognizedHeaders = headerRow.some(h =>
     ['title', 'subject', 'section', 'question', 'marks', 'type', 'options', 'logo', 'blank', 'pairs'].some(keyword => h.includes(keyword))
   );
@@ -586,6 +581,88 @@ export const importCsvData = (text) => {
   const shuffleColBIdx = findCol(['shuffle column b', 'shuffle b', 'shuffle'], ['shuffle']);
   const tableDataIdx = findCol(['table data', 'table'], ['table data']);
   const pageBreakBeforeIdx = findCol(['page break before', 'page break', 'question page break'], ['page break'], ['section']);
+
+  return {
+    schoolLogoIdx,
+    schoolLogoWidthIdx,
+    schoolLogoHeightIdx,
+    hideSchoolLogoIdx,
+    headerLogoOnlyIdx,
+    schoolNameIdx,
+    schoolAddressIdx,
+    fontFamilyIdx,
+    examTitleIdx,
+    subjectIdx,
+    classDivIdx,
+    maxMarksIdx,
+    durationIdx,
+    separateAnswerSheetIdx,
+    languageIdx,
+    generalInstructionsIdx,
+    secTitleIdx,
+    secMarksIdx,
+    secInstructionsIdx,
+    secPageBreakBeforeIdx,
+    qTypeIdx,
+    qTextIdx,
+    qMarksIdx,
+    multiOptionCols,
+    optionsIdx,
+    blankLinesIdx,
+    matchPairsIdx,
+    imageDataIdx,
+    imageWidthIdx,
+    imageHeightIdx,
+    subQsIdx,
+    shuffleColBIdx,
+    tableDataIdx,
+    pageBreakBeforeIdx
+  };
+};
+
+export const importCsvData = (text) => {
+  const parsedRows = parseCSV(text);
+  if (parsedRows.length < 2) {
+    throw new Error('Invalid CSV file.');
+  }
+
+  const headerRow = parsedRows[0].map(h => (h || '').trim().toLowerCase());
+  const {
+    schoolLogoIdx,
+    schoolLogoWidthIdx,
+    schoolLogoHeightIdx,
+    hideSchoolLogoIdx,
+    headerLogoOnlyIdx,
+    schoolNameIdx,
+    schoolAddressIdx,
+    fontFamilyIdx,
+    examTitleIdx,
+    subjectIdx,
+    classDivIdx,
+    maxMarksIdx,
+    durationIdx,
+    separateAnswerSheetIdx,
+    languageIdx,
+    generalInstructionsIdx,
+    secTitleIdx,
+    secMarksIdx,
+    secInstructionsIdx,
+    secPageBreakBeforeIdx,
+    qTypeIdx,
+    qTextIdx,
+    qMarksIdx,
+    multiOptionCols,
+    optionsIdx,
+    blankLinesIdx,
+    matchPairsIdx,
+    imageDataIdx,
+    imageWidthIdx,
+    imageHeightIdx,
+    subQsIdx,
+    shuffleColBIdx,
+    tableDataIdx,
+    pageBreakBeforeIdx
+  } = detectCsvColumns(headerRow);
 
   const cleanCell = (val) => {
     if (val === undefined || val === null) return '';
