@@ -23,3 +23,11 @@ test('returns empty string for missing or non-string input', () => {
   assert.equal(sanitizeImageURI(42), '');
   assert.equal(sanitizeImageURI('   '), '');
 });
+
+test('logo check uses the same unsafe-link rule', async () => {
+  const { normalizeLogo } = await import('./formatUtils.js');
+  assert.equal(normalizeLogo('javascript:alert(1)'), null);
+  assert.equal(normalizeLogo('file:///etc/passwd'), null);
+  assert.equal(normalizeLogo('data:text/html,<script>x</script>'), null);
+  assert.equal(normalizeLogo('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
+});

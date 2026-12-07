@@ -1,5 +1,4 @@
 import * as docx from 'docx';
-import html2pdf from 'html2pdf.js';
 import { normalizeLogo } from './formatUtils';
 import { formatMarks, getQuestionMarks, getOptionText, getOptionImage, getOptionImageWidth, getOptionImageHeight, canFitSingleLine } from './formatUtils';
 import { latexToPlainText } from './mathUtils';
@@ -149,6 +148,8 @@ export const generatePdfExport = async (element, metadata) => {
   };
 
   try {
+    // Loaded only when a PDF is made: the library needs a browser to load
+    const { default: html2pdf } = await import('html2pdf.js');
     await html2pdf().set(opt).from(element).save();
   } finally {
     element.style.transform = originalTransform;

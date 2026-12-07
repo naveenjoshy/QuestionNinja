@@ -621,6 +621,115 @@ const detectCsvColumns = (headerRow) => {
   };
 };
 
+// Reads sub-questions from JSON, or from plain text with labels like "a)". Returns null if none found.
+const parseSubQuestions = (subQsStr) => {
+  try {
+    const parsedSub = JSON.parse(subQsStr);
+    if (Array.isArray(parsedSub)) {
+      return parsedSub.map((sq, sqIdx) => ({
+        id: sq?.id || `sq-${Date.now()}-${sqIdx}`,
+        label: sq?.label || `(${String.fromCharCode(97 + (sqIdx % 26))})`,
+        text: sq?.text || '',
+        marks: Number(sq?.marks) || 1,
+        blankLines: sq?.blankLines !== undefined && sq?.blankLines !== '' ? Math.max(0, Number(sq.blankLines)) : 2,
+        image: sanitizeImageURI(sq?.image),
+        imageWidth: Number(sq?.imageWidth) || 300,
+        imageHeight: Number(sq?.imageHeight) || 200
+      }));
+    }
+  } catch {
+    // Not JSON: read it as plain text below
+  }
+
+  const trimmedSub = subQsStr.trim();
+  let parts = [];
+  if (trimmedSub.includes(';') || trimmedSub.includes('\n') || trimmedSub.includes('|')) {
+    parts = trimmedSub.split(/[;\n|]+/).map(p => p.trim()).filter(Boolean);
+  } else {
+    const labelRegex = /(?:^|\s+)(?:\([a-z0-9]\)|[a-z0-9][.):])\s+/gi;
+    const matches = [...trimmedSub.matchAll(labelRegex)];
+    if (matches.length >= 2) {
+      for (let mIdx = 0; mIdx < matches.length; mIdx++) {
+        const start = matches[mIdx].index;
+        const end = mIdx + 1 < matches.length ? matches[mIdx + 1].index : trimmedSub.length;
+        parts.push(trimmedSub.slice(start, end).trim());
+      }
+    } else if (trimmedSub) {
+      parts = [trimmedSub];
+    }
+  }
+  if (parts.length === 0) return null;
+
+  return parts.map((part, sqIdx) => {
+    let label = `(${String.fromCharCode(97 + (sqIdx % 26))})`;
+    let subText = part;
+    let subMarks = 1;
+
+    const labelMatch = subText.match(/^(\([a-z0-9]+\)|[a-z0-9]+[.):])\s*/i);
+    if (labelMatch) {
+      const innerLetter = labelMatch[1].replace(/[():. ]/g, '').toLowerCase();
+      label = `(${innerLetter})`;
+      subText = subText.slice(labelMatch[0].length).trim();
+    }
+
+    const marksMatch = subText.match(/(?:\[|\()(\d+(?:\.\d+)?)\s*(?:marks?|m)?(?:\]|\))$/i);
+    if (marksMatch) {
+      subMarks = Number(marksMatch[1]) || 1;
+      subText = subText.slice(0, marksMatch.index).trim();
+    }
+
+    return {
+      id: `sq-${Date.now()}-${sqIdx}`,
+      label,
+      text: subText,
+      marks: subMarks,
+      blankLines: 2,
+      image: '',
+      imageWidth: 300,
+      imageHeight: 200
+    };
+  });
+};
+
+// Reads a table saved as JSON. Returns null if it cannot be read.
+const parseTableData = (tableDataStr) => {
+  try {
+    return JSON.parse(tableDataStr) || null;
+  } catch {
+    return null;
+  }
+};
+
+// Reads match pairs from JSON, or from "premise=response;..." text.
+const parseMatchPairs = (matchPairsStr) => {
+  const trimmed = matchPairsStr.trim();
+  if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map(p => {
+          if (typeof p === 'string') {
+            const parts = p.split('=');
+            return { premise: parts[0] || '', premiseImage: '', response: parts[1] || '', responseImage: '' };
+          }
+          return {
+            premise: p.premise !== undefined ? p.premise : (p.premiseText !== undefined ? p.premiseText : (p.left || '')),
+            premiseImage: sanitizeImageURI(p.premiseImage || p.leftImage),
+            response: p.response !== undefined ? p.response : (p.responseText !== undefined ? p.responseText : (p.right || '')),
+            responseImage: sanitizeImageURI(p.responseImage || p.rightImage)
+          };
+        });
+      }
+    } catch {
+      // Not JSON: read it as text below
+    }
+  }
+  return matchPairsStr.split(';').map(pair => {
+    const parts = pair.split('=');
+    return { premise: parts[0] || '', premiseImage: '', response: parts[1] || '', responseImage: '' };
+  });
+};
+
 export const importCsvData = (text) => {
   const parsedRows = parseCSV(text);
   if (parsedRows.length < 2) {
@@ -858,78 +967,10 @@ export const importCsvData = (text) => {
       };
 
       if (subQsStr) {
-        let parsedSuccessfully = false;
-        try {
-          const parsedSub = typeof subQsStr === 'string' ? JSON.parse(subQsStr) : subQsStr;
-          if (Array.isArray(parsedSub)) {
-            q.subQuestions = parsedSub.map((sq, sqIdx) => ({
-              id: sq?.id || `sq-${Date.now()}-${sqIdx}`,
-              label: sq?.label || `(${String.fromCharCode(97 + (sqIdx % 26))})`,
-              text: sq?.text || '',
-              marks: Number(sq?.marks) || 1,
-              blankLines: sq?.blankLines !== undefined && sq?.blankLines !== '' ? Math.max(0, Number(sq.blankLines)) : 2,
-              image: sanitizeImageURI(sq?.image),
-              imageWidth: Number(sq?.imageWidth) || 300,
-              imageHeight: Number(sq?.imageHeight) || 200
-            }));
-            q.marks = q.subQuestions.reduce((sum, sq) => sum + (Number(sq.marks) || 0), 0);
-            parsedSuccessfully = true;
-          }
-        } catch {
-          parsedSuccessfully = false;
-        }
-
-        if (!parsedSuccessfully) {
-          const trimmedSub = subQsStr.trim();
-          let parts = [];
-          if (trimmedSub.includes(';') || trimmedSub.includes('\n') || trimmedSub.includes('|')) {
-            parts = trimmedSub.split(/[;\n|]+/).map(p => p.trim()).filter(Boolean);
-          } else {
-            const labelRegex = /(?:^|\s+)(?:\([a-z0-9]\)|[a-z0-9][.):])\s+/gi;
-            const matches = [...trimmedSub.matchAll(labelRegex)];
-            if (matches.length >= 2) {
-              for (let mIdx = 0; mIdx < matches.length; mIdx++) {
-                const start = matches[mIdx].index;
-                const end = mIdx + 1 < matches.length ? matches[mIdx + 1].index : trimmedSub.length;
-                parts.push(trimmedSub.slice(start, end).trim());
-              }
-            } else if (trimmedSub) {
-              parts = [trimmedSub];
-            }
-          }
-
-          if (parts.length > 0) {
-            q.subQuestions = parts.map((part, sqIdx) => {
-              let label = `(${String.fromCharCode(97 + (sqIdx % 26))})`;
-              let subText = part;
-              let subMarks = 1;
-
-              const labelMatch = subText.match(/^(\([a-z0-9]+\)|[a-z0-9]+[.):])\s*/i);
-              if (labelMatch) {
-                const innerLetter = labelMatch[1].replace(/[():. ]/g, '').toLowerCase();
-                label = `(${innerLetter})`;
-                subText = subText.slice(labelMatch[0].length).trim();
-              }
-
-              const marksMatch = subText.match(/(?:\[|\()(\d+(?:\.\d+)?)\s*(?:marks?|m)?(?:\]|\))$/i);
-              if (marksMatch) {
-                subMarks = Number(marksMatch[1]) || 1;
-                subText = subText.slice(0, marksMatch.index).trim();
-              }
-
-              return {
-                id: `sq-${Date.now()}-${sqIdx}`,
-                label,
-                text: subText,
-                marks: subMarks,
-                blankLines: 2,
-                image: '',
-                imageWidth: 300,
-                imageHeight: 200
-              };
-            });
-            q.marks = q.subQuestions.reduce((sum, sq) => sum + (Number(sq.marks) || 0), 0);
-          }
+        const subQuestions = parseSubQuestions(subQsStr);
+        if (subQuestions) {
+          q.subQuestions = subQuestions;
+          q.marks = subQuestions.reduce((sum, sq) => sum + (Number(sq.marks) || 0), 0);
         }
       }
 
@@ -949,18 +990,12 @@ export const importCsvData = (text) => {
         q.pageBreakBefore = pageBreakBeforeVal === 'true';
       }
 
-      if (tableDataStr) {
-        try {
-          const parsedTbl = typeof tableDataStr === 'string' ? JSON.parse(tableDataStr) : tableDataStr;
-          if (parsedTbl) {
-            q.tableData = parsedTbl;
-            if (parsedTbl.rows) {
-              q.tableRows = parsedTbl.rows.length + 1;
-              q.tableCols = parsedTbl.headers ? parsedTbl.headers.length : 3;
-            }
-          }
-        } catch {
-          // Table data parsing fallback
+      const parsedTbl = tableDataStr ? parseTableData(tableDataStr) : null;
+      if (parsedTbl) {
+        q.tableData = parsedTbl;
+        if (parsedTbl.rows) {
+          q.tableRows = parsedTbl.rows.length + 1;
+          q.tableCols = parsedTbl.headers ? parsedTbl.headers.length : 3;
         }
       }
       if (effectiveQType === 'table' && !q.tableData) {
@@ -985,36 +1020,7 @@ export const importCsvData = (text) => {
         q.blankLines = (blankLinesVal !== '' && !isNaN(blankLinesVal)) ? Math.max(0, parseInt(blankLinesVal, 10)) : 5;
       } else if (effectiveQType === 'match_following') {
         if (matchPairsStr) {
-          const trimmed = matchPairsStr.trim();
-          let matchParsed = false;
-          if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-            try {
-              const parsed = JSON.parse(trimmed);
-              if (Array.isArray(parsed)) {
-                q.matchPairs = parsed.map(p => {
-                  if (typeof p === 'string') {
-                    const parts = p.split('=');
-                    return { premise: parts[0] || '', premiseImage: '', response: parts[1] || '', responseImage: '' };
-                  }
-                  return {
-                    premise: p.premise !== undefined ? p.premise : (p.premiseText !== undefined ? p.premiseText : (p.left || '')),
-                    premiseImage: sanitizeImageURI(p.premiseImage || p.leftImage),
-                    response: p.response !== undefined ? p.response : (p.responseText !== undefined ? p.responseText : (p.right || '')),
-                    responseImage: sanitizeImageURI(p.responseImage || p.rightImage)
-                  };
-                });
-                matchParsed = true;
-              }
-            } catch {
-              matchParsed = false;
-            }
-          }
-          if (!matchParsed) {
-            q.matchPairs = matchPairsStr.split(';').map(pair => {
-              const parts = pair.split('=');
-              return { premise: parts[0] || '', premiseImage: '', response: parts[1] || '', responseImage: '' };
-            });
-          }
+          q.matchPairs = parseMatchPairs(matchPairsStr);
         } else {
           q.matchPairs = [
             { premise: 'Column A Item 1', premiseImage: '', response: 'Column B Match 1', responseImage: '' }

@@ -1,4 +1,5 @@
 import schoolLogo from '../assets/school_logo.png';
+import { isUnsafeImageUrl } from './imageUtils.js';
 
 export const normalizeLogo = (val) => {
   if (val === null || val === undefined) return null;
@@ -7,15 +8,10 @@ export const normalizeLogo = (val) => {
     if (trimmed === '' || trimmed === 'null' || trimmed === 'none' || trimmed === 'undefined' || trimmed === 'false') {
       return null;
     }
-    const lower = trimmed.toLowerCase();
-    if (
-      lower.startsWith('javascript:') ||
-      lower.startsWith('vbscript:') ||
-      lower.startsWith('data:text') ||
-      lower.startsWith('data:application')
-    ) {
+    if (isUnsafeImageUrl(trimmed)) {
       return null;
     }
+    const lower = trimmed.toLowerCase();
     if (
       lower === 'default' ||
       lower === 'schoollogo' ||

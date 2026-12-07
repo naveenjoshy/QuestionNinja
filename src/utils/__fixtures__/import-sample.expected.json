@@ -111,6 +111,68 @@
           "shuffleB": false,
           "shuffleColumnB": false,
           "blankLines": 5
+        },
+        {
+          "id": "<id>",
+          "type": "essay",
+          "text": "Answer parts",
+          "marks": 5,
+          "subQuestions": [
+            {
+              "id": "<id>",
+              "label": "(a)",
+              "text": "Define X",
+              "marks": 2,
+              "blankLines": 2,
+              "image": "",
+              "imageWidth": 300,
+              "imageHeight": 200
+            },
+            {
+              "id": "<id>",
+              "label": "(b)",
+              "text": "Define Y",
+              "marks": 3,
+              "blankLines": 2,
+              "image": "",
+              "imageWidth": 300,
+              "imageHeight": 200
+            }
+          ],
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "blankLines": 5
+        },
+        {
+          "id": "<id>",
+          "type": "essay",
+          "text": "Answer parts two",
+          "marks": 5,
+          "subQuestions": [
+            {
+              "id": "<id>",
+              "label": "(a)",
+              "text": "Define A",
+              "marks": 2,
+              "blankLines": 2,
+              "image": "",
+              "imageWidth": 300,
+              "imageHeight": 200
+            },
+            {
+              "id": "<id>",
+              "label": "(b)",
+              "text": "Define B",
+              "marks": 3,
+              "blankLines": 2,
+              "image": "",
+              "imageWidth": 300,
+              "imageHeight": 200
+            }
+          ],
+          "shuffleB": false,
+          "shuffleColumnB": false,
+          "blankLines": 5
         }
       ]
     }

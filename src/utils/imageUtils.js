@@ -1,3 +1,11 @@
+// True for links that must never be used as an image: script or file links,
+// and data links other than images (data:image/... is allowed by the callers).
+export const isUnsafeImageUrl = (val) => {
+  const lower = val.toLowerCase();
+  if (lower.startsWith('data:image/')) return false;
+  return lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:') || lower.startsWith('file:');
+};
+
 export const sanitizeImageURI = (val) => {
   if (!val || typeof val !== 'string') return '';
   const trimmed = val.trim();
@@ -6,16 +14,7 @@ export const sanitizeImageURI = (val) => {
   if (trimmed.startsWith('data:image/') || trimmed.startsWith('blob:')) {
     return trimmed;
   }
-  const lower = trimmed.toLowerCase();
-  // Block any executable or untrusted script/data schemes
-  if (
-    lower.startsWith('javascript:') ||
-    lower.startsWith('vbscript:') ||
-    lower.startsWith('data:') ||
-    lower.startsWith('file:')
-  ) {
-    return '';
-  }
+  if (isUnsafeImageUrl(trimmed)) return '';
   // Allow safe relative/local image asset paths
   if (/^[a-zA-Z0-9_\-./]+\.(png|jpe?g|webp|svg|gif|ico)$/i.test(trimmed)) {
     return trimmed;
