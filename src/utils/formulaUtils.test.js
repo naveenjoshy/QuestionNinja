@@ -10,6 +10,6 @@ test('joins a formula that spans lines onto one line', () => {
   assert.equal(toInlineMath('a +\n  b'), '$a + b$');
 });
 
-test('drops dollar signs so the paper does not see $$', () => {
-  assert.equal(toInlineMath('$x$'), '$x$');
+test('keeps an escaped dollar sign intact', () => {
+  assert.equal(toInlineMath('\\text{\\$}5'), '$\\text{\\$}5$');
 });

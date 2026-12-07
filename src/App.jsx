@@ -3577,9 +3577,15 @@ export default function App() {
               >
                 Cancel
               </button>
+              {formulaModal.latex?.includes('$') && (
+                <span style={{ color: '#e5484d', fontSize: '12px', alignSelf: 'center' }}>
+                  Formulas cannot contain $ signs. Write the currency as words, e.g. USD.
+                </span>
+              )}
               <button
                 type="button"
                 className="btn btn-primary"
+                disabled={!formulaModal.latex || formulaModal.latex.includes('$')}
                 onClick={() => {
                   if (formulaModal.onSave && formulaModal.latex) {
                     formulaModal.onSave(formulaModal.latex);
